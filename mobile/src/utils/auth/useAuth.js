@@ -1,6 +1,8 @@
 import { create } from "zustand";
 import { router } from "expo-router";
-import { Platform, Linking } from "react-native";
+import AsyncStorage from "@react-native-async-storage/async-storage";
+
+const AUTH_STORAGE_KEY = "@levelup_auth";
 
 // Simple auth store for managing authentication state
 const useAuthStore = create((set, get) => ({
@@ -8,8 +10,17 @@ const useAuthStore = create((set, get) => ({
   isReady: false,
   authModal: { isOpen: false, mode: "signin" },
 
-  setAuth: (authData) => {
+  setAuth: async (authData) => {
     console.log("Setting auth data:", !!authData);
+
+    if (authData) {
+      // Store auth data in AsyncStorage
+      await AsyncStorage.setItem(AUTH_STORAGE_KEY, JSON.stringify(authData));
+    } else {
+      // Clear auth data from AsyncStorage
+      await AsyncStorage.removeItem(AUTH_STORAGE_KEY);
+    }
+
     set({ auth: authData });
   },
 
@@ -20,8 +31,23 @@ const useAuthStore = create((set, get) => ({
 
   initAuth: async () => {
     console.log("Initializing auth...");
-    // In a real implementation, this would check stored tokens
-    set({ isReady: true });
+
+    try {
+      // Check for stored auth data
+      const storedAuth = await AsyncStorage.getItem(AUTH_STORAGE_KEY);
+
+      if (storedAuth) {
+        const authData = JSON.parse(storedAuth);
+        console.log("Found stored auth data for user:", authData.user?.email);
+        set({ auth: authData, isReady: true });
+      } else {
+        console.log("No stored auth data found");
+        set({ isReady: true });
+      }
+    } catch (error) {
+      console.error("Error initializing auth:", error);
+      set({ isReady: true });
+    }
   },
 }));
 
@@ -34,40 +60,14 @@ export const useAuth = () => {
 
   const signIn = () => {
     console.log("SignIn triggered");
-
-    // On web platform, directly navigate to the signin page
-    if (Platform.OS === "web") {
-      const baseURL = process.env.EXPO_PUBLIC_BASE_URL || "http://localhost:4000";
-      const signinURL = `${baseURL}/account/signin`;
-      console.log("Navigating to signin page:", signinURL);
-
-      if (typeof window !== "undefined") {
-        window.location.href = signinURL;
-      }
-    } else {
-      // On native platforms, use the modal with WebView
-      console.log("Opening auth modal");
-      setAuthModal({ isOpen: true, mode: "signin", showWebView: true });
-    }
+    // Navigate to signin screen
+    router.push("/signin");
   };
 
   const signUp = () => {
     console.log("SignUp triggered");
-
-    // On web platform, directly navigate to the signup page
-    if (Platform.OS === "web") {
-      const baseURL = process.env.EXPO_PUBLIC_BASE_URL || "http://localhost:4000";
-      const signupURL = `${baseURL}/account/signup`;
-      console.log("Navigating to signup page:", signupURL);
-
-      if (typeof window !== "undefined") {
-        window.location.href = signupURL;
-      }
-    } else {
-      // On native platforms, use the modal with WebView
-      console.log("Opening auth modal");
-      setAuthModal({ isOpen: true, mode: "signup", showWebView: true });
-    }
+    // Navigate to signup screen
+    router.push("/signup");
   };
 
   const signOut = async () => {
@@ -98,11 +98,11 @@ export const useAuth = () => {
  * Use this for pages that require authentication.
  */
 export const useRequireAuth = () => {
-  const { isAuthenticated, isReady, setAuthModal } = useAuth();
+  const { isAuthenticated, isReady } = useAuth();
 
   if (isReady && !isAuthenticated) {
-    // Show authentication modal
-    setAuthModal({ isOpen: true, mode: "signin", showWebView: true });
+    // Redirect to signin page
+    router.replace("/");
     return { isAuthenticated: false, isReady: true };
   }
 

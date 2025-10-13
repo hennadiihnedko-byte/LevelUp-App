@@ -1,6 +1,8 @@
 {
 	"expo": {
     "name": "Create mobile app",
+		"slug": "levelup-app",
+		"scheme": "levelup",
 		"version": "1.0.0",
 		"orientation": "portrait",
 		"icon": "./assets/images/icon.png",

@@ -1,10 +1,11 @@
-import { Stack } from "expo-router";
+import { Stack, router } from "expo-router";
 import * as SplashScreen from "expo-splash-screen";
 import { useEffect } from "react";
 import { GestureHandlerRootView } from "react-native-gesture-handler";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { useAuth } from "@/utils/auth/useAuth";
 import { AuthModal } from "@/utils/auth/useAuthModal";
+import * as Linking from "expo-linking";
 
 SplashScreen.preventAutoHideAsync();
 
@@ -20,7 +21,7 @@ const queryClient = new QueryClient({
 });
 
 export default function RootLayout() {
-  const { isReady, initAuth } = useAuth();
+  const { isReady, initAuth, setAuth } = useAuth();
 
   useEffect(() => {
     console.log("🚀 Daily Planner App initializing...");
@@ -40,6 +41,48 @@ export default function RootLayout() {
     console.log("🔐 Initializing auth system...");
     initAuth();
   }, [initAuth]);
+
+  // Handle deep links for OAuth callback
+  useEffect(() => {
+    const handleDeepLink = async (event) => {
+      const url = event.url;
+      console.log("Deep link received:", url);
+
+      if (url) {
+        const { queryParams } = Linking.parse(url);
+
+        if (queryParams?.token && queryParams?.user) {
+          try {
+            const user = JSON.parse(decodeURIComponent(queryParams.user));
+            const authData = {
+              token: queryParams.token,
+              user: user,
+            };
+
+            console.log("✅ Google OAuth successful, storing auth data");
+            await setAuth(authData);
+            router.replace("/hello-world");
+          } catch (error) {
+            console.error("Error parsing OAuth callback:", error);
+          }
+        }
+      }
+    };
+
+    // Listen for deep links
+    const subscription = Linking.addEventListener("url", handleDeepLink);
+
+    // Check if app was opened via deep link
+    Linking.getInitialURL().then((url) => {
+      if (url) {
+        handleDeepLink({ url });
+      }
+    });
+
+    return () => {
+      subscription.remove();
+    };
+  }, [setAuth]);
 
   useEffect(() => {
     if (isReady) {

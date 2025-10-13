@@ -1,4 +1,4 @@
-import { Redirect } from "expo-router";
+import { Redirect, router } from "expo-router";
 import { View, Text, TouchableOpacity } from "react-native";
 import { StatusBar } from "expo-status-bar";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -116,8 +116,8 @@ export default function Index() {
         {/* Create Account Button (Primary) */}
         <TouchableOpacity
           onPress={() => {
-            console.log("Create Account button pressed - calling signUp()");
-            signUp();
+            console.log("Create Account button pressed - navigating to Sign Up");
+            router.push("/signup");
           }}
           style={{
             backgroundColor: colors.primary,
@@ -153,8 +153,8 @@ export default function Index() {
         {/* Sign In Button (Secondary) */}
         <TouchableOpacity
           onPress={() => {
-            console.log("Log In button pressed - calling signIn()");
-            signIn();
+            console.log("Log In button pressed - navigating to Sign In");
+            router.push("/signin");
           }}
           style={{
             backgroundColor: "transparent",
