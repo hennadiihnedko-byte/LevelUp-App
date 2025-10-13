@@ -44,27 +44,38 @@ export default function RootLayout() {
 
   // Handle deep links for OAuth callback
   useEffect(() => {
+    // Only handle deep links on native platforms (iOS/Android)
+    // On web, deep linking works differently and causes issues
+    const platform = require("react-native").Platform.OS;
+    if (platform === "web") {
+      return;
+    }
+
     const handleDeepLink = async (event) => {
       const url = event.url;
+
+      // Filter out Metro bundler URLs
+      if (!url || url.includes(".bundle") || url.includes("transform.")) {
+        return;
+      }
+
       console.log("Deep link received:", url);
 
-      if (url) {
-        const { queryParams } = Linking.parse(url);
+      const { queryParams } = Linking.parse(url);
 
-        if (queryParams?.token && queryParams?.user) {
-          try {
-            const user = JSON.parse(decodeURIComponent(queryParams.user));
-            const authData = {
-              token: queryParams.token,
-              user: user,
-            };
+      if (queryParams?.token && queryParams?.user) {
+        try {
+          const user = JSON.parse(decodeURIComponent(queryParams.user));
+          const authData = {
+            token: queryParams.token,
+            user: user,
+          };
 
-            console.log("✅ Google OAuth successful, storing auth data");
-            await setAuth(authData);
-            router.replace("/hello-world");
-          } catch (error) {
-            console.error("Error parsing OAuth callback:", error);
-          }
+          console.log("✅ Google OAuth successful, storing auth data");
+          await setAuth(authData);
+          router.replace("/hello-world");
+        } catch (error) {
+          console.error("Error parsing OAuth callback:", error);
         }
       }
     };
@@ -82,7 +93,7 @@ export default function RootLayout() {
     return () => {
       subscription.remove();
     };
-  }, [setAuth]);
+  }, []); // Empty dependencies - only run once
 
   useEffect(() => {
     if (isReady) {
