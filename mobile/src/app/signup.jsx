@@ -14,6 +14,7 @@ import { useThemeStore } from "@/utils/theme";
 import { router } from "expo-router";
 import Svg, { Path } from "react-native-svg";
 import { useAuth } from "@/utils/auth/useAuth";
+import * as authApi from "@/utils/auth/authApi";
 
 export default function SignUpPage() {
   const insets = useSafeAreaInsets();
@@ -26,33 +27,43 @@ export default function SignUpPage() {
   const [error, setError] = useState(null);
   const [loading, setLoading] = useState(false);
 
+  const errorMessages = {
+    EmailCreateAccount: "This email can't be used. It may already be registered.",
+    CredentialsSignup:
+      "Invalid email or password. If you already have an account, try signing in instead.",
+    AccessDenied: "You don't have permission to sign up.",
+    Configuration: "Sign-up isn't working right now. Please try again later.",
+  };
+
   const handleSignUp = async () => {
     setLoading(true);
     setError(null);
 
-    if (!name || !email || !password) {
+    if (!email || !password) {
       setError("Please fill in all fields");
       setLoading(false);
       return;
     }
 
     try {
-      // Create mock auth data for local authentication
-      const authData = {
-        user: {
-          email: email,
-          name: name,
-        },
-        token: `mock_token_${Date.now()}`,
-      };
+      console.log("🔐 Attempting sign up with web backend...");
+      // Sign up with web backend
+      const authData = await authApi.signUpWithCredentials(email, password, name);
 
+      console.log("✅ Sign up successful:", authData);
       // Store auth data in the auth store
       await setAuth(authData);
 
+      console.log("📱 Navigating to hello-world page");
       // Navigate to hello world page
       router.replace("/hello-world");
     } catch (err) {
-      setError("Something went wrong. Please try again.");
+      console.error("❌ Sign up error:", err);
+      const errorMessage =
+        errorMessages[err.message] ||
+        err.message ||
+        "Something went wrong. Please try again.";
+      setError(errorMessage);
     } finally {
       setLoading(false);
     }
@@ -62,18 +73,20 @@ export default function SignUpPage() {
     try {
       setError(null);
 
-      // Mock Google sign up - create auth data without backend
-      const authData = {
-        user: {
-          email: "google.user@example.com",
-          name: "Google User",
-        },
-        token: `mock_google_token_${Date.now()}`,
-      };
+      console.log("🔐 Attempting Google sign up...");
+      // Get Google OAuth URL from web backend
+      const { url } = await authApi.signInWithGoogle();
 
-      await setAuth(authData);
-      router.replace("/hello-world");
+      console.log("🌐 Opening Google OAuth URL:", url);
+      // Open Google OAuth in browser
+      const supported = await Linking.canOpenURL(url);
+      if (supported) {
+        await Linking.openURL(url);
+      } else {
+        throw new Error("Unable to open Google sign-up");
+      }
     } catch (err) {
+      console.error("❌ Google sign-up error:", err);
       setError("Google sign-up failed. Please try again.");
     }
   };

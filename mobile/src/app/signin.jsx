@@ -14,6 +14,7 @@ import { useThemeStore } from "@/utils/theme";
 import { router } from "expo-router";
 import Svg, { Path } from "react-native-svg";
 import { useAuth } from "@/utils/auth/useAuth";
+import * as authApi from "@/utils/auth/authApi";
 
 export default function LoginPage() {
   const insets = useSafeAreaInsets();
@@ -24,6 +25,13 @@ export default function LoginPage() {
   const [password, setPassword] = useState("");
   const [error, setError] = useState(null);
   const [loading, setLoading] = useState(false);
+
+  const errorMessages = {
+    CredentialsSignin:
+      "Incorrect email or password. Try again or reset your password.",
+    AccessDenied: "You don't have permission to sign in.",
+    Configuration: "Sign-in isn't working right now. Please try again later.",
+  };
 
   const handleSignIn = async () => {
     setLoading(true);
@@ -36,44 +44,55 @@ export default function LoginPage() {
     }
 
     try {
-      // Create mock auth data for local authentication
-      const authData = {
-        user: {
-          email: email,
-          name: email.split("@")[0],
-        },
-        token: `mock_token_${Date.now()}`,
-      };
+      console.log("🔐 Attempting sign in with web backend...");
+      // Sign in with web backend
+      const authData = await authApi.signInWithCredentials(email, password);
 
+      console.log("✅ Sign in successful:", authData);
       // Store auth data in the auth store
       await setAuth(authData);
 
+      console.log("📱 Navigating to hello-world page");
       // Navigate to hello world page
       router.replace("/hello-world");
     } catch (err) {
-      setError("Something went wrong. Please try again.");
+      console.error("❌ Sign in error:", err);
+      const errorMessage =
+        errorMessages[err.message] ||
+        err.message ||
+        "Something went wrong. Please try again.";
+      setError(errorMessage);
     } finally {
       setLoading(false);
     }
   };
 
   const handleGoogleSignIn = async () => {
+    setLoading(true);
+    setError(null);
+
     try {
-      setError(null);
+      console.log("🔐 Attempting Google sign in...");
+      // Get Google OAuth URL from web backend
+      const { url } = await authApi.signInWithGoogle();
 
-      // Mock Google sign in - create auth data without backend
-      const authData = {
-        user: {
-          email: "google.user@example.com",
-          name: "Google User",
-        },
-        token: `mock_google_token_${Date.now()}`,
-      };
-
-      await setAuth(authData);
-      router.replace("/hello-world");
+      console.log("🌐 Opening Google OAuth URL:", url);
+      // Open Google OAuth in browser
+      const supported = await Linking.canOpenURL(url);
+      if (supported) {
+        await Linking.openURL(url);
+        // Note: User will complete sign-in in browser and be redirected back to the app
+        // The app will handle the callback in the deep link handler
+      } else {
+        throw new Error("Unable to open Google sign-in");
+      }
     } catch (err) {
-      setError("Google sign-in failed. Please try again.");
+      console.error("❌ Google sign-in error:", err);
+      setError(
+        err.message || "Google sign-in failed. Please try again."
+      );
+    } finally {
+      setLoading(false);
     }
   };
 

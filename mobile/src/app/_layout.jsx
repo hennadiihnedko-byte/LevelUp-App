@@ -63,11 +63,12 @@ export default function RootLayout() {
 
       const { queryParams } = Linking.parse(url);
 
-      if (queryParams?.token && queryParams?.user) {
+      // Handle 'jwt' parameter from mobile backend OAuth callback
+      if (queryParams?.jwt && queryParams?.user) {
         try {
           const user = JSON.parse(decodeURIComponent(queryParams.user));
           const authData = {
-            token: queryParams.token,
+            token: queryParams.jwt,
             user: user,
           };
 
@@ -77,6 +78,12 @@ export default function RootLayout() {
         } catch (error) {
           console.error("Error parsing OAuth callback:", error);
         }
+      }
+
+      // Handle error parameter from OAuth callback
+      if (queryParams?.error) {
+        console.error("❌ OAuth error:", queryParams.error);
+        router.replace("/signin");
       }
     };
 
@@ -112,6 +119,9 @@ export default function RootLayout() {
         <Stack screenOptions={{ headerShown: false }}>
           <Stack.Screen name="index" />
           <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
+          <Stack.Screen name="signin" options={{ headerShown: false }} />
+          <Stack.Screen name="signup" options={{ headerShown: false }} />
+          <Stack.Screen name="hello-world" options={{ headerShown: false }} />
           <Stack.Screen name="quick-add" options={{ presentation: "modal" }} />
           <Stack.Screen name="yearly-goals" options={{ headerShown: false }} />
           <Stack.Screen name="test-auth" options={{ headerShown: false }} />
