@@ -6,6 +6,15 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { useAuth } from "@/utils/auth/useAuth";
 import { AuthModal } from "@/utils/auth/useAuthModal";
 import * as Linking from "expo-linking";
+import customFetch from "@/__create/fetch";
+
+// Install custom fetch polyfill globally for both web and native
+if (typeof window !== 'undefined') {
+  window.fetch = customFetch;
+  globalThis.fetch = customFetch;
+} else if (typeof global !== 'undefined') {
+  global.fetch = customFetch;
+}
 
 SplashScreen.preventAutoHideAsync();
 

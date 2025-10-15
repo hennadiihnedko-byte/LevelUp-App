@@ -26,9 +26,13 @@ const PORT = process.env.MOBILE_BACKEND_PORT || 3001;
 app.use(cors({
   origin: [
     'http://localhost:8081',
+    'http://127.0.0.1:8081',
     'http://localhost:8082',
+    'http://127.0.0.1:8082',
     'http://localhost:19006',
+    'http://127.0.0.1:19006',
     'exp://localhost:8081',
+    'exp://127.0.0.1:8081',
   ],
   credentials: true,
 }));
@@ -38,6 +42,7 @@ app.use(express.json());
 const GOOGLE_CLIENT_ID = process.env.GOOGLE_CLIENT_ID;
 const GOOGLE_CLIENT_SECRET = process.env.GOOGLE_CLIENT_SECRET;
 const AUTH_SECRET = process.env.AUTH_SECRET;
+const WEATHER_API_KEY = process.env.WEATHER_API_KEY;
 
 // Store for temporary OAuth states (in production, use Redis)
 const oauthStates = new Map();
@@ -494,7 +499,408 @@ app.get('/api/auth/google/callback', async (req, res) => {
   }
 });
 
-app.listen(PORT, () => {
+// ============================================
+// DAILY PLANNER API ENDPOINTS
+// ============================================
+
+// Get events for a specific date
+app.get('/api/events', async (req, res) => {
+  try {
+    const { date, userId } = req.query;
+
+    if (!userId) {
+      return res.status(401).json({ error: 'User not authenticated' });
+    }
+
+    const result = await pool.query(
+      'SELECT * FROM events WHERE user_id = $1 AND event_date = $2 ORDER BY start_time',
+      [userId, date]
+    );
+
+    res.json({ events: result.rows });
+  } catch (error) {
+    console.error('Error fetching events:', error);
+    res.status(500).json({ error: 'Failed to fetch events' });
+  }
+});
+
+// Add new event
+app.post('/api/events', async (req, res) => {
+  try {
+    const { userId, event_date, title, start_time, end_time, category } = req.body;
+
+    if (!userId) {
+      return res.status(401).json({ error: 'User not authenticated' });
+    }
+
+    const result = await pool.query(
+      'INSERT INTO events (user_id, event_date, title, start_time, end_time, category) VALUES ($1, $2, $3, $4, $5, $6) RETURNING *',
+      [userId, event_date, title, start_time, end_time, category]
+    );
+
+    res.json({ event: result.rows[0] });
+  } catch (error) {
+    console.error('Error adding event:', error);
+    res.status(500).json({ error: 'Failed to add event' });
+  }
+});
+
+// Get todos for a specific date
+app.get('/api/todos', async (req, res) => {
+  try {
+    const { date, userId } = req.query;
+
+    if (!userId) {
+      return res.status(401).json({ error: 'User not authenticated' });
+    }
+
+    const result = await pool.query(
+      'SELECT * FROM todos WHERE user_id = $1 AND todo_date = $2 ORDER BY created_at',
+      [userId, date]
+    );
+
+    res.json({ todos: result.rows });
+  } catch (error) {
+    console.error('Error fetching todos:', error);
+    res.status(500).json({ error: 'Failed to fetch todos' });
+  }
+});
+
+// Add new todo
+app.post('/api/todos', async (req, res) => {
+  try {
+    const { userId, title, todo_date } = req.body;
+
+    if (!userId) {
+      return res.status(401).json({ error: 'User not authenticated' });
+    }
+
+    const result = await pool.query(
+      'INSERT INTO todos (user_id, title, todo_date, completed) VALUES ($1, $2, $3, $4) RETURNING *',
+      [userId, title, todo_date, false]
+    );
+
+    res.json({ todo: result.rows[0] });
+  } catch (error) {
+    console.error('Error adding todo:', error);
+    res.status(500).json({ error: 'Failed to add todo' });
+  }
+});
+
+// Update todo completion status
+app.put('/api/todos', async (req, res) => {
+  try {
+    const { id, completed, userId } = req.body;
+
+    if (!userId) {
+      return res.status(401).json({ error: 'User not authenticated' });
+    }
+
+    const result = await pool.query(
+      'UPDATE todos SET completed = $1 WHERE id = $2 AND user_id = $3 RETURNING *',
+      [completed, id, userId]
+    );
+
+    res.json({ todo: result.rows[0] });
+  } catch (error) {
+    console.error('Error updating todo:', error);
+    res.status(500).json({ error: 'Failed to update todo' });
+  }
+});
+
+// Get habits and entries for a specific date
+app.get('/api/habits', async (req, res) => {
+  try {
+    const { userId, date } = req.query;
+
+    if (!userId) {
+      return res.status(401).json({ error: 'User not authenticated' });
+    }
+
+    const result = await pool.query(
+      `SELECT h.*,
+        COALESCE(he.completed, false) as completed,
+        he.entry_date
+       FROM habits h
+       LEFT JOIN habit_entries he ON h.id = he.habit_id AND he.entry_date = $2
+       WHERE h.user_id = $1
+       ORDER BY h.created_at`,
+      [userId, date]
+    );
+
+    res.json({ habits: result.rows });
+  } catch (error) {
+    console.error('Error fetching habits:', error);
+    res.status(500).json({ error: 'Failed to fetch habits' });
+  }
+});
+
+// Add new habit
+app.post('/api/habits', async (req, res) => {
+  try {
+    const { userId, name, icon, color } = req.body;
+
+    if (!userId) {
+      return res.status(401).json({ error: 'User not authenticated' });
+    }
+
+    const result = await pool.query(
+      'INSERT INTO habits (user_id, name, icon, color) VALUES ($1, $2, $3, $4) RETURNING *',
+      [userId, name, icon || '⭐', color || '#6366F1']
+    );
+
+    res.json({ habit: result.rows[0] });
+  } catch (error) {
+    console.error('Error adding habit:', error);
+    res.status(500).json({ error: 'Failed to add habit' });
+  }
+});
+
+// Delete habit
+app.delete('/api/habits', async (req, res) => {
+  try {
+    const { id, userId } = req.query;
+
+    if (!userId) {
+      return res.status(401).json({ error: 'User not authenticated' });
+    }
+
+    await pool.query(
+      'DELETE FROM habits WHERE id = $1 AND user_id = $2',
+      [id, userId]
+    );
+
+    res.json({ success: true });
+  } catch (error) {
+    console.error('Error deleting habit:', error);
+    res.status(500).json({ error: 'Failed to delete habit' });
+  }
+});
+
+// Toggle habit entry
+app.post('/api/habit-entries', async (req, res) => {
+  try {
+    const { habit_id, user_id, entry_date, completed } = req.body;
+
+    if (!user_id) {
+      return res.status(401).json({ error: 'User not authenticated' });
+    }
+
+    const result = await pool.query(
+      `INSERT INTO habit_entries (habit_id, entry_date, completed)
+       VALUES ($1, $2, $3)
+       ON CONFLICT (habit_id, entry_date)
+       DO UPDATE SET completed = $3
+       RETURNING *`,
+      [habit_id, entry_date, completed]
+    );
+
+    res.json({ entry: result.rows[0] });
+  } catch (error) {
+    console.error('Error toggling habit entry:', error);
+    res.status(500).json({ error: 'Failed to toggle habit entry' });
+  }
+});
+
+// Get wellness data for a specific date
+app.get('/api/wellness', async (req, res) => {
+  try {
+    const { date, userId } = req.query;
+
+    if (!userId) {
+      return res.status(401).json({ error: 'User not authenticated' });
+    }
+
+    const result = await pool.query(
+      'SELECT * FROM wellness WHERE user_id = $1 AND wellness_date = $2',
+      [userId, date]
+    );
+
+    if (result.rows.length === 0) {
+      // Return default wellness data if none exists
+      return res.json({
+        wellness: {
+          water_ml: 0,
+          steps: 0,
+          sleep_hours: 0
+        }
+      });
+    }
+
+    res.json({ wellness: result.rows[0] });
+  } catch (error) {
+    console.error('Error fetching wellness:', error);
+    res.status(500).json({ error: 'Failed to fetch wellness data' });
+  }
+});
+
+// Update wellness data
+app.put('/api/wellness', async (req, res) => {
+  try {
+    const { userId, wellness_date, field, value } = req.body;
+
+    if (!userId) {
+      return res.status(401).json({ error: 'User not authenticated' });
+    }
+
+    // Check if wellness record exists
+    const existing = await pool.query(
+      'SELECT * FROM wellness WHERE user_id = $1 AND wellness_date = $2',
+      [userId, wellness_date]
+    );
+
+    let result;
+    if (existing.rows.length === 0) {
+      // Create new wellness record
+      result = await pool.query(
+        `INSERT INTO wellness (user_id, wellness_date, ${field})
+         VALUES ($1, $2, $3)
+         RETURNING *`,
+        [userId, wellness_date, value]
+      );
+    } else {
+      // Update existing wellness record
+      result = await pool.query(
+        `UPDATE wellness
+         SET ${field} = $1
+         WHERE user_id = $2 AND wellness_date = $3
+         RETURNING *`,
+        [value, userId, wellness_date]
+      );
+    }
+
+    res.json({ wellness: result.rows[0] });
+  } catch (error) {
+    console.error('Error updating wellness:', error);
+    res.status(500).json({ error: 'Failed to update wellness data' });
+  }
+});
+
+// ============================================
+// VISION BOARD API ENDPOINTS
+// ============================================
+
+// Get vision photos for a user
+app.get('/api/vision-photos', async (req, res) => {
+  try {
+    const { userId } = req.query;
+
+    if (!userId) {
+      return res.status(401).json({ error: 'User not authenticated' });
+    }
+
+    const result = await pool.query(
+      'SELECT * FROM vision_photos WHERE user_id = $1 ORDER BY created_at DESC',
+      [userId]
+    );
+
+    res.json({ photos: result.rows });
+  } catch (error) {
+    console.error('Error fetching vision photos:', error);
+    res.status(500).json({ error: 'Failed to fetch vision photos' });
+  }
+});
+
+// Add new vision photo
+app.post('/api/vision-photos', async (req, res) => {
+  try {
+    const { userId, url, caption } = req.body;
+
+    if (!userId) {
+      return res.status(401).json({ error: 'User not authenticated' });
+    }
+
+    if (!url) {
+      return res.status(400).json({ error: 'Photo URL is required' });
+    }
+
+    const result = await pool.query(
+      'INSERT INTO vision_photos (user_id, url, caption) VALUES ($1, $2, $3) RETURNING *',
+      [userId, url, caption || '']
+    );
+
+    res.json({ photo: result.rows[0] });
+  } catch (error) {
+    console.error('Error adding vision photo:', error);
+    res.status(500).json({ error: 'Failed to add vision photo' });
+  }
+});
+
+// Delete vision photo
+app.delete('/api/vision-photos', async (req, res) => {
+  try {
+    const { id, userId } = req.query;
+
+    if (!userId) {
+      return res.status(401).json({ error: 'User not authenticated' });
+    }
+
+    await pool.query(
+      'DELETE FROM vision_photos WHERE id = $1 AND user_id = $2',
+      [id, userId]
+    );
+
+    res.json({ success: true });
+  } catch (error) {
+    console.error('Error deleting vision photo:', error);
+    res.status(500).json({ error: 'Failed to delete vision photo' });
+  }
+});
+
+// ============================================
+// WEATHER API ENDPOINT
+// ============================================
+
+// Get weather for a city
+app.get('/api/weather/:city', async (req, res) => {
+  try {
+    const { city } = req.params;
+
+    if (!city) {
+      return res.status(400).json({ error: 'City name is required' });
+    }
+
+    if (!WEATHER_API_KEY || WEATHER_API_KEY === 'your_weather_api_key_here') {
+      // Return mock weather data if API key is not configured
+      console.log('⚠️ Weather API key not configured, returning mock data');
+      return res.json({
+        location: {
+          name: city,
+          region: '',
+          country: 'US',
+        },
+        current: {
+          temp_c: 22,
+          temp_f: 72,
+          condition: {
+            text: 'Partly cloudy',
+            icon: '//cdn.weatherapi.com/weather/64x64/day/116.png',
+          },
+          wind_kph: 10,
+          humidity: 65,
+        },
+      });
+    }
+
+    // Fetch weather from WeatherAPI.com
+    const weatherResponse = await fetch(
+      `https://api.weatherapi.com/v1/current.json?key=${WEATHER_API_KEY}&q=${encodeURIComponent(city)}&aqi=no`
+    );
+
+    if (!weatherResponse.ok) {
+      throw new Error('Weather API request failed');
+    }
+
+    const weatherData = await weatherResponse.json();
+    res.json(weatherData);
+  } catch (error) {
+    console.error('Error fetching weather:', error);
+    res.status(500).json({ error: 'Failed to fetch weather data' });
+  }
+});
+
+app.listen(PORT, '0.0.0.0', () => {
   console.log(`🚀 Mobile backend running on http://localhost:${PORT}`);
+  console.log(`📱 Also accessible at http://10.0.2.2:${PORT} (Android emulator)`);
   console.log(`📱 Google OAuth callback: http://localhost:${PORT}/api/auth/google/callback`);
 });

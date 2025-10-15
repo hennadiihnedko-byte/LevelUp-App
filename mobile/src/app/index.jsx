@@ -47,10 +47,11 @@ export default function Index() {
   }
 
   // If user is authenticated, redirect to main app
-  if (isAuthenticated) {
-    console.log("User is authenticated, redirecting to /(tabs)/home");
-    return <Redirect href="/(tabs)/home" />;
-  }
+  // NOTE: Commenting out auto-redirect to avoid conflicts with signin/signup navigation
+  // if (isAuthenticated) {
+  //   console.log("User is authenticated, redirecting to /(tabs)/home");
+  //   return <Redirect href="/(tabs)/home" />;
+  // }
 
   // Show authentication welcome screen
   console.log("Showing welcome screen with auth options");

@@ -52,9 +52,9 @@ export default function LoginPage() {
       // Store auth data in the auth store
       await setAuth(authData);
 
-      console.log("📱 Navigating to hello-world page");
-      // Navigate to hello world page
-      router.replace("/hello-world");
+      console.log("📱 Navigating to home page");
+      // Navigate to home page using Expo Router
+      router.replace("/(tabs)/home");
     } catch (err) {
       console.error("❌ Sign in error:", err);
       const errorMessage =

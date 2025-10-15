@@ -142,7 +142,6 @@ export const WorkoutCalendar = ({
         style={{
           flexDirection: "row",
           flexWrap: "wrap",
-          justifyContent: "space-between",
         }}
       >
         {["Su", "Mo", "Tu", "We", "Th", "Fr", "Sa"].map((day) => (
@@ -168,7 +167,11 @@ export const WorkoutCalendar = ({
           >
             {dayData ? (
               <TouchableOpacity
-                onPress={() => onDateSelect(new Date(dayData.date))}
+                onPress={() => {
+                  // Parse date string to create a local date (not UTC)
+                  const [year, month, day] = dayData.date.split('-').map(Number);
+                  onDateSelect(new Date(year, month - 1, day));
+                }}
                 style={{
                   width: 32,
                   height: 32,

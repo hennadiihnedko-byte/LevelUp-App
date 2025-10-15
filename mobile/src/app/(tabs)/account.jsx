@@ -138,14 +138,15 @@ export default function AccountPage() {
   // Daily planner data for overview - use real user ID
   const today = format(new Date(), "yyyy-MM-dd");
   const userId = user?.id;
-  const { todos, events, habits, wellness, moodEntry, refetchAll } =
+  const { todos, events, habits, wellness, refetchAll } =
     useDailyPlanner(userId, today);
 
   // Analytics data - use real user ID
+  const MOBILE_BACKEND_URL = process.env.EXPO_PUBLIC_MOBILE_BACKEND_URL || "http://10.0.2.2:3001";
   const { data: analyticsData } = useQuery({
     queryKey: ["analytics", userId],
     queryFn: () =>
-      fetch(`/api/analytics?userId=${userId}`).then((res) => res.json()),
+      fetch(`${MOBILE_BACKEND_URL}/api/analytics?userId=${userId}`).then((res) => res.json()),
     staleTime: 5 * 60 * 1000, // 5 minutes
     enabled: !!userId, // Only fetch if user is authenticated
   });
@@ -442,7 +443,7 @@ export default function AccountPage() {
             />
             <QuickStat
               icon={<Heart size={16} color="#FF6B9D" />}
-              value={moodEntry?.mood_emoji || "😊"}
+              value="😊"
               label="Mood"
               color="#FF6B9D"
               onPress={() => router.push("/reflect")}

@@ -1,5 +1,5 @@
 // Authentication API for connecting mobile app to mobile backend
-const MOBILE_BACKEND_URL = process.env.EXPO_PUBLIC_MOBILE_BACKEND_URL || "http://localhost:3001";
+const MOBILE_BACKEND_URL = process.env.EXPO_PUBLIC_MOBILE_BACKEND_URL || "http://10.0.2.2:3001";
 
 /**
  * Sign in with email and password using mobile backend

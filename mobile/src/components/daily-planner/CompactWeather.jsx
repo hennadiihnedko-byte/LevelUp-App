@@ -1,12 +1,14 @@
 import React, { useState, useEffect } from "react";
 import { View, Text, ActivityIndicator } from "react-native";
 import { Cloud, Sun, CloudRain, MapPin } from "lucide-react-native";
-import { useTheme } from "@/utils/theme";
+import { useThemeStore } from "@/utils/theme";
 import * as Location from "expo-location";
 import { getWeatherSettings } from "@/components/WeatherSettingsModal";
 
+const MOBILE_BACKEND_URL = process.env.EXPO_PUBLIC_MOBILE_BACKEND_URL || "http://10.0.2.2:3001";
+
 export default function CompactWeather() {
-  const { theme } = useTheme();
+  const { currentTheme: colors } = useThemeStore();
   const [weather, setWeather] = useState(null);
   const [loading, setLoading] = useState(false);
 
@@ -60,7 +62,7 @@ export default function CompactWeather() {
   const fetchWeatherForCity = async (cityName) => {
     try {
       const response = await fetch(
-        `/integrations/weather-by-city/weather/${encodeURIComponent(cityName)}`,
+        `${MOBILE_BACKEND_URL}/api/weather/${encodeURIComponent(cityName)}`,
       );
       if (!response.ok) throw new Error("Weather fetch failed");
 
@@ -95,7 +97,7 @@ export default function CompactWeather() {
           minWidth: 80,
         }}
       >
-        <ActivityIndicator size="small" color={theme.colors.primary} />
+        <ActivityIndicator size="small" color={colors.primary} />
       </View>
     );
   }
@@ -117,11 +119,11 @@ export default function CompactWeather() {
           marginBottom: 2,
         }}
       >
-        <MapPin size={12} color={theme.colors.textSecondary} />
+        <MapPin size={12} color={colors.text + "80"} />
         <Text
           style={{
             fontSize: 12,
-            color: theme.colors.textSecondary,
+            color: colors.text + "80",
             marginLeft: 4,
             maxWidth: 80,
           }}
@@ -142,7 +144,7 @@ export default function CompactWeather() {
           style={{
             fontSize: 18,
             fontWeight: "bold",
-            color: theme.colors.text,
+            color: colors.text,
             marginLeft: 6,
           }}
         >

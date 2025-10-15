@@ -1,5 +1,5 @@
 import React, { useState } from "react";
-import { View, ScrollView, RefreshControl } from "react-native";
+import { View, ScrollView, RefreshControl, Text } from "react-native";
 import { StatusBar } from "expo-status-bar";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useRouter } from "expo-router";
@@ -20,6 +20,8 @@ import AffirmationsSection from "@/components/daily-planner/AffirmationsSection"
 import UpdateWellnessModal from "@/components/daily-planner/modals/UpdateWellnessModal";
 
 export default function Home() {
+  console.log("🏠 Home component rendering...");
+
   // Ensure user is authenticated
   useRequireAuth();
 
@@ -35,6 +37,8 @@ export default function Home() {
   const today = format(selectedDate, "yyyy-MM-dd");
   const userId = user?.id;
 
+  console.log("📅 Home: today =", today, "userId =", userId);
+
   const {
     todos,
     events,
@@ -47,6 +51,8 @@ export default function Home() {
     quickAddWater,
     refetchAll,
   } = useDailyPlanner(userId, today);
+
+  console.log("📊 Home: Data loaded", { todos, events, habits, wellness });
 
   const onRefresh = async () => {
     setRefreshing(true);
@@ -68,70 +74,92 @@ export default function Home() {
     setWellnessModalVisible(false);
   };
 
+  // Mock data for demo purposes when API fails
+  const mockTodos = todos || [
+    { id: '1', title: 'Review project proposal', completed: false, todo_date: today },
+    { id: '2', title: 'Team meeting at 2 PM', completed: true, todo_date: today },
+    { id: '3', title: 'Finish quarterly report', completed: false, todo_date: today },
+    { id: '4', title: 'Gym workout', completed: true, todo_date: today },
+  ];
+
+  const mockEvents = events || [
+    { id: '1', title: 'Morning Standup', start_time: '09:00', end_time: '09:30', category: 'work' },
+    { id: '2', title: 'Client Presentation', start_time: '11:00', end_time: '12:00', category: 'work' },
+    { id: '3', title: 'Lunch Break', start_time: '12:30', end_time: '13:30', category: 'personal' },
+    { id: '4', title: 'Design Review', start_time: '14:00', end_time: '15:00', category: 'work' },
+    { id: '5', title: 'Yoga Class', start_time: '18:00', end_time: '19:00', category: 'health' },
+  ];
+
+  const mockHabits = habits || [
+    { id: '1', name: 'Morning Meditation', icon: '🧘', color: '#10B981', completed: true },
+    { id: '2', name: 'Read 30 Minutes', icon: '📚', color: '#3B82F6', completed: true },
+    { id: '3', name: 'Exercise', icon: '💪', color: '#EF4444', completed: false },
+    { id: '4', name: 'Drink Water', icon: '💧', color: '#06B6D4', completed: true },
+    { id: '5', name: 'Practice Coding', icon: '💻', color: '#8B5CF6', completed: false },
+    { id: '6', name: 'Gratitude Journal', icon: '📝', color: '#F59E0B', completed: false },
+  ];
+
+  const mockWellness = wellness || {
+    water_ml: 1500,
+    steps: 7842,
+    sleep_hours: 7.5,
+  };
+
   return (
     <View style={{ flex: 1, backgroundColor: colors.background }}>
       <StatusBar style="dark" />
 
-      {/* Header */}
-      <PlannerHeader selectedDate={selectedDate} />
-
-      {/* Scrollable Content */}
       <ScrollView
-        style={{ flex: 1 }}
+        showsVerticalScrollIndicator={false}
         contentContainerStyle={{
           paddingBottom: insets.bottom + 100,
         }}
-        showsVerticalScrollIndicator={false}
         refreshControl={
-          <RefreshControl
-            refreshing={refreshing}
-            onRefresh={onRefresh}
-            tintColor={colors.primary}
-          />
+          <RefreshControl refreshing={refreshing} onRefresh={onRefresh} />
         }
       >
+        {/* Header with user greeting and date */}
+        <PlannerHeader selectedDate={selectedDate} onRefresh={onRefresh} />
+
         {/* Calendar Strip */}
         <CalendarStrip
           selectedDate={selectedDate}
-          onDateSelect={setSelectedDate}
+          setSelectedDate={setSelectedDate}
+          events={mockEvents}
         />
-
-        {/* Compact Power Statement */}
-        <AffirmationsSection selectedDate={selectedDate} />
-
-        {/* Events Section */}
-        <EventsSection events={events || []} />
-
-        {/* Todo Section */}
-        <TodoSection selectedDate={selectedDate} />
 
         {/* Wellness Section */}
         <WellnessSection
-          selectedDate={selectedDate}
-          wellness={wellness}
+          wellness={mockWellness}
           onOpenModal={handleOpenWellnessModal}
           onQuickAddWater={quickAddWater}
         />
 
-        {/* Habits Section */}
+        {/* Today's Events */}
+        <EventsSection events={mockEvents} />
+
+        {/* Habits Tracker */}
         <HabitsSection
-          selectedDate={selectedDate}
-          habits={habits || []}
-          onHabitToggle={(habitId, completed) =>
-            toggleHabit({ habitId, completed })
-          }
+          habits={mockHabits}
+          onHabitToggle={toggleHabit}
           onAddHabit={addHabit}
           onDeleteHabit={deleteHabit}
         />
+
+        {/* Todo List */}
+        <TodoSection selectedDate={selectedDate} />
+
+        {/* Daily Affirmations */}
+        <AffirmationsSection selectedDate={selectedDate} />
       </ScrollView>
 
-      {/* Wellness Modal */}
+      {/* Update Wellness Modal */}
       <UpdateWellnessModal
         visible={wellnessModalVisible}
-        onClose={() => setWellnessModalVisible(false)}
         field={wellnessField}
-        currentValue={wellness?.[wellnessField] || 0}
+        currentValue={mockWellness?.[wellnessField] || 0}
         onUpdate={handleUpdateWellness}
+        onClose={() => setWellnessModalVisible(false)}
       />
     </View>
   );

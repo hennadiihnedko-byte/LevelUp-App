@@ -17,32 +17,45 @@ export default function TabLayout() {
   const { currentTheme, loadTheme } = useThemeStore();
   const { isAuthenticated, isReady } = useRequireAuth();
 
+  console.log("📑 TabLayout rendering - isReady:", isReady, "isAuthenticated:", isAuthenticated);
+
   useEffect(() => {
     loadTheme();
   }, [loadTheme]);
 
   // Show loading while checking auth
   if (!isReady) {
+    console.log("⏳ TabLayout: Showing loading (auth not ready)");
     return (
       <View
         style={{
           flex: 1,
           justifyContent: "center",
           alignItems: "center",
-          backgroundColor: currentTheme.background,
+          backgroundColor: currentTheme?.background || "#F2F2F2",
         }}
       >
-        <ActivityIndicator size="large" color={currentTheme.primary} />
+        <ActivityIndicator size="large" color={currentTheme?.primary || "#6366F1"} />
       </View>
     );
   }
 
   // If not authenticated, useRequireAuth will handle the redirect
   if (!isAuthenticated) {
+    console.log("🚫 TabLayout: Not authenticated, returning null");
     return null;
   }
 
-  const colors = currentTheme;
+  console.log("✅ TabLayout: Rendering tabs");
+  console.log("✅ currentTheme:", currentTheme);
+
+  const colors = currentTheme || {
+    background: "#F2F2F2",
+    surface: "#FFFFFF",
+    text: "#1A1A1A",
+    primary: "#6366F1",
+    accent: "#E5E5E5",
+  };
 
   return (
     <Tabs

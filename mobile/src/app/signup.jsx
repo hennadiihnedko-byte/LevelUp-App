@@ -54,9 +54,12 @@ export default function SignUpPage() {
       // Store auth data in the auth store
       await setAuth(authData);
 
-      console.log("📱 Navigating to hello-world page");
-      // Navigate to hello world page
-      router.replace("/hello-world");
+      console.log("📱 Navigating to home page");
+      // Use a short delay to ensure auth state is updated
+      setTimeout(() => {
+        console.log("🚀 Executing navigation to home");
+        router.replace("/(tabs)/home");
+      }, 100);
     } catch (err) {
       console.error("❌ Sign up error:", err);
       const errorMessage =

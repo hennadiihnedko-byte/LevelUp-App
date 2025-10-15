@@ -63,10 +63,10 @@ export default function AuthCallback() {
           token: jwt,
         });
 
-        console.log("📱 Redirecting to hello-world page");
+        console.log("📱 Redirecting to home page");
 
-        // Navigate to hello world page
-        router.replace("/hello-world");
+        // Navigate to home page
+        router.replace("/(tabs)/home");
       } catch (err) {
         console.error("❌ Auth callback processing error:", err);
         setError("Failed to complete authentication. Please try again.");

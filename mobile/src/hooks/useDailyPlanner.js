@@ -1,6 +1,8 @@
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { Alert } from "react-native";
 
+const MOBILE_BACKEND_URL = process.env.EXPO_PUBLIC_MOBILE_BACKEND_URL || "http://10.0.2.2:3001";
+
 export function useDailyPlanner(userId, selectedDateStr) {
   const queryClient = useQueryClient();
 
@@ -10,7 +12,7 @@ export function useDailyPlanner(userId, selectedDateStr) {
     queryFn: async () => {
       if (!userId) throw new Error("User not authenticated");
       const response = await fetch(
-        `/api/events?date=${selectedDateStr}&userId=${userId}`,
+        `${MOBILE_BACKEND_URL}/api/events?date=${selectedDateStr}&userId=${userId}`,
       );
       if (!response.ok) throw new Error("Failed to fetch events");
       return response.json();
@@ -24,7 +26,7 @@ export function useDailyPlanner(userId, selectedDateStr) {
     queryFn: async () => {
       if (!userId) throw new Error("User not authenticated");
       const response = await fetch(
-        `/api/todos?date=${selectedDateStr}&userId=${userId}`,
+        `${MOBILE_BACKEND_URL}/api/todos?date=${selectedDateStr}&userId=${userId}`,
       );
       if (!response.ok) throw new Error("Failed to fetch todos");
       return response.json();
@@ -38,7 +40,7 @@ export function useDailyPlanner(userId, selectedDateStr) {
     queryFn: async () => {
       if (!userId) throw new Error("User not authenticated");
       const response = await fetch(
-        `/api/habits?userId=${userId}&date=${selectedDateStr}`,
+        `${MOBILE_BACKEND_URL}/api/habits?userId=${userId}&date=${selectedDateStr}`,
       );
       if (!response.ok) throw new Error("Failed to fetch habits");
       return response.json();
@@ -56,7 +58,7 @@ export function useDailyPlanner(userId, selectedDateStr) {
     queryFn: async () => {
       if (!userId) throw new Error("User not authenticated");
       const response = await fetch(
-        `/api/wellness?date=${selectedDateStr}&userId=${userId}`,
+        `${MOBILE_BACKEND_URL}/api/wellness?date=${selectedDateStr}&userId=${userId}`,
       );
       if (!response.ok) throw new Error("Failed to fetch wellness data");
       return response.json();
@@ -68,7 +70,7 @@ export function useDailyPlanner(userId, selectedDateStr) {
   const addEventMutation = useMutation({
     mutationFn: async (eventData) => {
       if (!userId) throw new Error("User not authenticated");
-      const response = await fetch("/api/events", {
+      const response = await fetch(`${MOBILE_BACKEND_URL}/api/events`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ ...eventData, userId }),
@@ -88,7 +90,7 @@ export function useDailyPlanner(userId, selectedDateStr) {
   const addTodoMutation = useMutation({
     mutationFn: async ({ title, todo_date }) => {
       if (!userId) throw new Error("User not authenticated");
-      const response = await fetch("/api/todos", {
+      const response = await fetch(`${MOBILE_BACKEND_URL}/api/todos`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ title, todo_date, userId }),
@@ -108,7 +110,7 @@ export function useDailyPlanner(userId, selectedDateStr) {
   const toggleTodoMutation = useMutation({
     mutationFn: async ({ id, completed }) => {
       if (!userId) throw new Error("User not authenticated");
-      const response = await fetch("/api/todos", {
+      const response = await fetch(`${MOBILE_BACKEND_URL}/api/todos`, {
         method: "PUT",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ id, completed, userId }),
@@ -128,7 +130,7 @@ export function useDailyPlanner(userId, selectedDateStr) {
   const addHabitMutation = useMutation({
     mutationFn: async (habitData) => {
       if (!userId) throw new Error("User not authenticated");
-      const response = await fetch("/api/habits", {
+      const response = await fetch(`${MOBILE_BACKEND_URL}/api/habits`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ ...habitData, userId: userId }),
@@ -148,7 +150,7 @@ export function useDailyPlanner(userId, selectedDateStr) {
   const toggleHabitMutation = useMutation({
     mutationFn: async ({ habitId, completed }) => {
       if (!userId) throw new Error("User not authenticated");
-      const response = await fetch("/api/habit-entries", {
+      const response = await fetch(`${MOBILE_BACKEND_URL}/api/habit-entries`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
@@ -174,7 +176,7 @@ export function useDailyPlanner(userId, selectedDateStr) {
     mutationFn: async (habitId) => {
       if (!userId) throw new Error("User not authenticated");
       const response = await fetch(
-        `/api/habits?id=${habitId}&userId=${userId}`,
+        `${MOBILE_BACKEND_URL}/api/habits?id=${habitId}&userId=${userId}`,
         {
           method: "DELETE",
         },
@@ -194,7 +196,7 @@ export function useDailyPlanner(userId, selectedDateStr) {
   const updateWellnessMutation = useMutation({
     mutationFn: async ({ wellness_date, field, value }) => {
       if (!userId) throw new Error("User not authenticated");
-      const response = await fetch("/api/wellness", {
+      const response = await fetch(`${MOBILE_BACKEND_URL}/api/wellness`, {
         method: "PUT",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ wellness_date, field, value, userId }),
