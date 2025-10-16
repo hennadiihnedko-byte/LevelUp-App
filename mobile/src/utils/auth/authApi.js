@@ -83,6 +83,7 @@ export const signInWithGoogle = async () => {
       headers: {
         "Content-Type": "application/json",
       },
+      body: JSON.stringify({}),
     });
 
     console.log("🔍 [signInWithGoogle] Response status:", response.status);

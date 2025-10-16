@@ -9,6 +9,7 @@ import {
 import { StatusBar } from 'expo-status-bar';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Check, Palette } from 'lucide-react-native';
+import { router } from 'expo-router';
 import { useThemeStore, themes } from '@/utils/theme';
 import { useFonts, PlayfairDisplay_400Regular, PlayfairDisplay_700Bold } from '@expo-google-fonts/playfair-display';
 import { Poppins_400Regular, Poppins_500Medium, Poppins_600SemiBold } from '@expo-google-fonts/poppins';
@@ -172,117 +173,76 @@ export default function AppearancePage() {
           marginBottom: 16,
           fontFamily: 'Poppins_600SemiBold'
         }}>
-          Choose Theme
+          Choose Theme Color
         </Text>
 
         <View style={{
-          flexDirection: 'row',
-          flexWrap: 'wrap',
-          gap: 12,
+          backgroundColor: colors.surface,
+          borderRadius: 20,
+          padding: 20,
+          shadowColor: '#000',
+          shadowOffset: { width: 0, height: 4 },
+          shadowOpacity: 0.1,
+          shadowRadius: 12,
+          elevation: 5,
         }}>
-          {Object.values(themes).map((theme) => {
-            const isSelected = currentTheme.key === theme.key;
-            
-            return (
-              <TouchableOpacity
-                key={theme.key}
-                onPress={() => handleThemeSelect(theme.key)}
-                style={{
-                  width: '47%',
-                  backgroundColor: theme.surface,
-                  borderRadius: 16,
-                  padding: 16,
-                  borderWidth: 2,
-                  borderColor: isSelected ? theme.primary : 'transparent',
-                  shadowColor: '#000',
-                  shadowOffset: { width: 0, height: 2 },
-                  shadowOpacity: 0.08,
-                  shadowRadius: 8,
-                  elevation: 3,
-                }}
-              >
-                {/* Theme Name */}
-                <View style={{
-                  flexDirection: 'row',
-                  alignItems: 'center',
-                  justifyContent: 'space-between',
-                  marginBottom: 12,
-                }}>
+          {/* Filter to show only light themes (main 5 themes) */}
+          {Object.values(themes)
+            .filter(theme => !theme.key.includes('Dark'))
+            .map((theme, index) => {
+              const isSelected = currentTheme.key === theme.key || currentTheme.key === theme.key + 'Dark';
+
+              return (
+                <TouchableOpacity
+                  key={theme.key}
+                  onPress={() => handleThemeSelect(theme.key)}
+                  style={{
+                    backgroundColor: theme.primary,
+                    borderRadius: 16,
+                    paddingVertical: 20,
+                    paddingHorizontal: 20,
+                    marginBottom: 12,
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    borderWidth: isSelected ? 3 : 0,
+                    borderColor: isSelected ? colors.text : 'transparent',
+                  }}
+                >
                   <Text style={{
-                    fontSize: 16,
-                    fontWeight: '600',
-                    color: theme.text,
-                    fontFamily: 'Poppins_600SemiBold'
+                    fontSize: 18,
+                    fontWeight: '500',
+                    color: '#FFFFFF',
+                    fontFamily: 'Poppins_500Medium',
+                    textAlign: 'center',
                   }}>
                     {theme.name}
                   </Text>
-                  {isSelected && (
-                    <View style={{
-                      width: 20,
-                      height: 20,
-                      borderRadius: 10,
-                      backgroundColor: theme.primary,
-                      alignItems: 'center',
-                      justifyContent: 'center',
-                    }}>
-                      <Check size={12} color={theme.background} />
-                    </View>
-                  )}
-                </View>
+                </TouchableOpacity>
+              );
+            })}
 
-                {/* Color Dots */}
-                <View style={{
-                  flexDirection: 'row',
-                  gap: 6,
-                  marginBottom: 8,
-                }}>
-                  <View style={{
-                    width: 16,
-                    height: 16,
-                    borderRadius: 8,
-                    backgroundColor: theme.primary,
-                  }} />
-                  <View style={{
-                    width: 16,
-                    height: 16,
-                    borderRadius: 8,
-                    backgroundColor: theme.background,
-                    borderWidth: 1,
-                    borderColor: theme.accent,
-                  }} />
-                  <View style={{
-                    width: 16,
-                    height: 16,
-                    borderRadius: 8,
-                    backgroundColor: theme.accent,
-                  }} />
-                </View>
-
-                {/* Mini Preview */}
-                <View style={{
-                  backgroundColor: theme.background,
-                  borderRadius: 8,
-                  padding: 8,
-                }}>
-                  <View style={{
-                    width: '70%',
-                    height: 3,
-                    backgroundColor: theme.text,
-                    borderRadius: 2,
-                    marginBottom: 4,
-                    opacity: 0.7,
-                  }} />
-                  <View style={{
-                    width: '50%',
-                    height: 3,
-                    backgroundColor: theme.text,
-                    borderRadius: 2,
-                    opacity: 0.4,
-                  }} />
-                </View>
-              </TouchableOpacity>
-            );
-          })}
+          {/* Cancel Button */}
+          <TouchableOpacity
+            onPress={() => router.push('/(tabs)/account')}
+            style={{
+              backgroundColor: colors.accent,
+              borderRadius: 16,
+              paddingVertical: 20,
+              paddingHorizontal: 20,
+              alignItems: 'center',
+              justifyContent: 'center',
+            }}
+          >
+            <Text style={{
+              fontSize: 18,
+              fontWeight: '500',
+              color: colors.text,
+              fontFamily: 'Poppins_500Medium',
+              textAlign: 'center',
+            }}>
+              Cancel
+            </Text>
+          </TouchableOpacity>
         </View>
 
         {/* Info Text */}

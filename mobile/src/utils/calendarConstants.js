@@ -17,12 +17,11 @@ export const PRIORITY_OPTIONS = [
 ];
 
 export const COLOR_OPTIONS = [
-  { value: "#D4B896", label: "Beige" },
-  { value: "#F8CDE1", label: "Pink" },
-  { value: "#84B376", label: "Olive" },
-  { value: "#B4D1EA", label: "Blue" },
-  { value: "#8B5CF6", label: "Purple" },
-  { value: "#10B981", label: "Emerald" },
+  { value: "#E8B4C8", label: "Rosé Blush" },
+  { value: "#C8DCE8", label: "Sky Mist" },
+  { value: "#C8DCC0", label: "Sage Glow" },
+  { value: "#E8DCC8", label: "Oat Milk" },
+  { value: "#6B4F3C", label: "Espresso Bloom" },
 ];
 
 export const formatTime = (timeString) => {

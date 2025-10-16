@@ -390,98 +390,19 @@ app.get('/api/auth/google/callback', async (req, res) => {
 
     console.log('✅ Mobile: Authentication successful');
 
-    // Redirect back to app with auth data via deep link
+    // Redirect directly to deep link - opens the app
     const userData = encodeURIComponent(JSON.stringify(authData.user));
-    const deepLink = `levelup://auth/callback?jwt=${encodeURIComponent(authData.jwt)}&user=${userData}`;
+    const jwtEncoded = encodeURIComponent(authData.jwt);
 
-    res.send(`
-      <!DOCTYPE html>
-      <html>
-      <head>
-        <title>Authentication Successful</title>
-        <style>
-          body {
-            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            min-height: 100vh;
-            margin: 0;
-            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
-            color: white;
-          }
-          .container {
-            text-align: center;
-            padding: 40px;
-            max-width: 400px;
-          }
-          .checkmark {
-            width: 60px;
-            height: 60px;
-            border-radius: 50%;
-            background: white;
-            margin: 0 auto 20px;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            font-size: 36px;
-            animation: scaleIn 0.3s ease-out;
-          }
-          @keyframes scaleIn {
-            from { transform: scale(0); }
-            to { transform: scale(1); }
-          }
-          h1 {
-            margin: 0 0 10px;
-            font-size: 28px;
-            font-weight: 600;
-          }
-          p {
-            margin: 0;
-            font-size: 16px;
-            opacity: 0.9;
-          }
-          .spinner {
-            margin-top: 20px;
-          }
-          .spinner div {
-            width: 8px;
-            height: 8px;
-            background: white;
-            border-radius: 50%;
-            display: inline-block;
-            margin: 0 3px;
-            animation: bounce 1.4s infinite ease-in-out both;
-          }
-          .spinner div:nth-child(1) { animation-delay: -0.32s; }
-          .spinner div:nth-child(2) { animation-delay: -0.16s; }
-          @keyframes bounce {
-            0%, 80%, 100% { transform: scale(0); }
-            40% { transform: scale(1); }
-          }
-        </style>
-        <meta http-equiv="refresh" content="0;url=${deepLink}">
-      </head>
-      <body>
-        <div class="container">
-          <div class="checkmark">✓</div>
-          <h1>Authentication Successful!</h1>
-          <p>Redirecting you back to the app...</p>
-          <div class="spinner">
-            <div></div>
-            <div></div>
-            <div></div>
-          </div>
-        </div>
-        <script>
-          // Try to redirect immediately
-          setTimeout(() => {
-            window.location.href = '${deepLink}';
-          }, 100);
-        </script>
-      </body>
-      </html>
-    `);
+    // For Expo Go development, use exp:// scheme
+    // For production builds, use levelup:// scheme
+    const isDev = process.env.NODE_ENV !== 'production';
+    const deepLink = isDev
+      ? `exp://127.0.0.1:8081/--/auth/callback?jwt=${jwtEncoded}&user=${userData}`
+      : `levelup://auth/callback?jwt=${jwtEncoded}&user=${userData}`;
+
+    console.log('🔗 Redirecting to deep link:', deepLink);
+    res.redirect(302, deepLink);
   } catch (error) {
     console.error('❌ Mobile: OAuth callback error:', error);
     res.send(`

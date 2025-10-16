@@ -128,15 +128,15 @@ export default function Home() {
           events={mockEvents}
         />
 
+        {/* Today's Events */}
+        <EventsSection events={mockEvents} />
+
         {/* Wellness Section */}
         <WellnessSection
           wellness={mockWellness}
           onOpenModal={handleOpenWellnessModal}
           onQuickAddWater={quickAddWater}
         />
-
-        {/* Today's Events */}
-        <EventsSection events={mockEvents} />
 
         {/* Habits Tracker */}
         <HabitsSection

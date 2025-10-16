@@ -6,7 +6,6 @@ import {
   TouchableOpacity,
   KeyboardAvoidingView,
   Platform,
-  Linking,
 } from "react-native";
 import { StatusBar } from "expo-status-bar";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -15,6 +14,7 @@ import { router } from "expo-router";
 import Svg, { Path } from "react-native-svg";
 import { useAuth } from "@/utils/auth/useAuth";
 import * as authApi from "@/utils/auth/authApi";
+import * as WebBrowser from "expo-web-browser";
 
 export default function LoginPage() {
   const insets = useSafeAreaInsets();
@@ -73,25 +73,20 @@ export default function LoginPage() {
 
     try {
       console.log("🔐 Attempting Google sign in...");
-      // Get Google OAuth URL from web backend
-      const { url } = await authApi.signInWithGoogle();
 
-      console.log("🌐 Opening Google OAuth URL:", url);
-      // Open Google OAuth in browser
-      const supported = await Linking.canOpenURL(url);
-      if (supported) {
-        await Linking.openURL(url);
-        // Note: User will complete sign-in in browser and be redirected back to the app
-        // The app will handle the callback in the deep link handler
-      } else {
-        throw new Error("Unable to open Google sign-in");
-      }
+      // Get Google OAuth URL from backend
+      const { url } = await authApi.signInWithGoogle();
+      console.log("🌐 Opening Google OAuth in WebBrowser:", url);
+
+      // Open OAuth in Chrome Custom Tabs (stays in-app)
+      // Backend will handle redirect to deep link, which will bring user back to app
+      await WebBrowser.openBrowserAsync(url);
+
+      console.log("✅ OAuth browser opened, waiting for deep link callback...");
+      // The deep link handler (auth/callback.jsx) will complete the authentication
     } catch (err) {
       console.error("❌ Google sign-in error:", err);
-      setError(
-        err.message || "Google sign-in failed. Please try again."
-      );
-    } finally {
+      setError(err.message || "Google sign-in failed. Please try again.");
       setLoading(false);
     }
   };
